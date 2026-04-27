@@ -1,0 +1,36 @@
+🏢 Parking Lot System – Standardized Requirements
+🔹 1. Structural Requirements
+        The parking lot shall consist of multiple levels (floors).
+        Each level shall contain multiple rows.
+        Each row shall contain multiple parking spots.
+        Parking spots shall be categorized by type, including but not limited to:
+        Compact
+        Large
+        Handicapped
+🔹 2. Parking Constraints
+        Each parking spot shall allow only one vehicle at a time.
+        A vehicle shall be assigned only to a compatible parking spot type:
+        Example:
+        Bike → Compact
+        Car → Compact / Large
+        Truck → Large
+🔹 3. Availability & Tracking
+        The system shall maintain real-time tracking of all parking spot statuses (Available / Occupied).
+        The system shall provide users with visibility of available parking spots across levels, rows, and types.
+🔹 4. Spot Allocation
+        The system shall automatically assign an appropriate parking spot to a vehicle based on:
+        Vehicle type
+        Spot availability
+        (Optional: nearest/optimal spot strategy)
+🔹 5. Entry Management (Ticketing System)
+        The system shall generate a parking ticket upon vehicle entry.
+        The ticket shall include:
+        Unique ticket ID
+        Entry timestamp
+        Allocated parking spot details
+🔹 6. Exit & Payment System
+        The system shall calculate parking fees based on duration of stay.
+        The system shall support payment processing (can be extended to cash, card, UPI, etc.).
+        Upon successful payment:
+        The parking spot shall be marked as available
+        The ticket shall be closed
