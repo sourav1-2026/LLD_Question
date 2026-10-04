@@ -1,0 +1,57 @@
+1) 🎯 Core Problem Statement
+
+Design a system similar to Amazon Package Locker where:
+
+Packages are delivered to locker centers instead of home
+Users can pick up or return packages using OTP-based access
+2) 🧩 Functional Requirements
+📦 Package Delivery Flow
+Delivery agent arrives with a package
+System should:
+Allocate a locker for the package
+Locker allocation is:
+Initially random
+But should support future strategies
+Package is stored in the assigned locker
+System generates an OTP
+OTP is sent to the user
+🔓 Package Pickup Flow
+User visits locker location
+User enters:
+Locker ID
+OTP
+System should:
+Validate OTP
+Unlock locker
+Once package is collected:
+Locker becomes available again
+🔁 Package Return Flow
+User can:
+Go to locker
+Place return package
+System:
+Generates OTP
+Sends OTP to delivery agent
+Delivery agent:
+Picks up return package
+🧠 Locker Allocation Rules
+Locker should be allocated based on:
+✅ Package size (mandatory)
+✅ Future possibilities:
+Premium users → better lockers
+Temperature-controlled lockers
+Random allocation
+System must be:
+Extensible (new allocation strategies can be added easily)
+🔐 OTP Management
+System should:
+Generate OTP
+Store OTP with metadata:
+Expiry time
+Creation time
+Validate OTP during access
+🧑‍💼 Admin Operations
+Admin should be able to:
+View occupied lockers
+Identify stale lockers (not used for > 3 days)
+Force vacate lockers

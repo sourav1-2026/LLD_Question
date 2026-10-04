@@ -1,0 +1,384 @@
+## 1) 📌 Requirement (Problem Understanding)
+
+Design a **Parking Lot System** with the following capabilities:
+
+* Parking lot contains **multiple levels (floors)**
+* Each level contains multiple **parking spots**
+* Each parking spot supports **specific vehicle types** (Car, Bike, Truck, etc.)
+* Vehicles arrive and:
+
+  * System should **assign a suitable parking spot**
+  * Should **ensure vehicle fits in the spot**
+* Vehicles can leave:
+
+  * System should **release the spot**
+* System should provide a **dashboard view**:
+
+  * Available spots per level
+  * Available spots per vehicle type
+* System should handle:
+
+  * **Concurrent requests** (multiple vehicles arriving at same time)
+* Should support **extensibility**:
+
+  * New vehicle types
+  * New slot assignment strategies (e.g., nearest, premium, etc.)
+
+---
+
+## 2) 🧠 Design Patterns Used (and Why)
+
+### ✅ 1. Singleton Pattern
+
+**Used in:** `ParkingLot`
+
+**Why?**
+
+* Parking lot has **shared state** (list of levels, spots, mapping)
+* Avoid:
+
+  * ❌ Multiple objects → inconsistent state
+  * ❌ Object explosion
+* Ensures:
+
+  * ✔ Single source of truth
+  * ✔ Thread-safe operations
+
+---
+
+### ✅ 2. Factory Pattern
+
+**Used in:** `VehicleFactory`
+
+**Why?**
+
+* Object creation logic is **centralized**
+* Avoids:
+
+  * ❌ if-else scattered everywhere
+* Helps:
+
+  * ✔ Add new vehicle types easily
+  * ✔ Follow Open-Closed Principle
+
+---
+
+### ✅ 3. Strategy Pattern
+
+**Used in:** `ParkingStrategy`
+
+**Why?**
+
+* Slot assignment can have **multiple algorithms**
+
+  * First available
+  * Nearest to entry
+  * Premium user preference
+* Helps:
+
+  * ✔ Easily plug new strategies
+  * ✔ No modification in core logic
+
+---
+
+### ✅ 4. Dependency Injection (Concept)
+
+**Used in:**
+
+* Injecting `ParkingStrategy` into `ParkingLot`
+* Injecting allowed vehicle type into `ParkingSpot`
+
+**Why?**
+
+* ✔ Loose coupling
+* ✔ Flexible behavior at runtime
+
+---
+
+## 3) 💻 Full Code (Java - Clean LLD)
+
+### 🚗 Vehicle Interface & Implementations
+
+```java
+interface Vehicle {
+    String getLicensePlate();
+    boolean canFitInSpot(ParkingSpot spot);
+}
+```
+
+```java
+class Car implements Vehicle {
+    private String licensePlate;
+
+    public Car(String licensePlate) {
+        this.licensePlate = licensePlate;
+    }
+
+    public String getLicensePlate() {
+        return licensePlate;
+    }
+
+    public boolean canFitInSpot(ParkingSpot spot) {
+        return spot.getAllowedVehicleType().equals(Car.class);
+    }
+}
+```
+
+```java
+class Bike implements Vehicle {
+    private String licensePlate;
+
+    public Bike(String licensePlate) {
+        this.licensePlate = licensePlate;
+    }
+
+    public String getLicensePlate() {
+        return licensePlate;
+    }
+
+    public boolean canFitInSpot(ParkingSpot spot) {
+        return spot.getAllowedVehicleType().equals(Bike.class);
+    }
+}
+```
+
+---
+
+### 🏭 Vehicle Factory
+
+```java
+class VehicleFactory {
+    public static Vehicle createVehicle(String type, String plate) {
+        switch (type) {
+            case "CAR": return new Car(plate);
+            case "BIKE": return new Bike(plate);
+            default: throw new IllegalArgumentException("Invalid type");
+        }
+    }
+}
+```
+
+---
+
+### 🅿️ Parking Spot
+
+```java
+class ParkingSpot {
+    private int id;
+    private boolean occupied;
+    private Vehicle vehicle;
+    private Class<?> allowedVehicleType;
+
+    public ParkingSpot(int id, Class<?> allowedVehicleType) {
+        this.id = id;
+        this.allowedVehicleType = allowedVehicleType;
+        this.occupied = false;
+    }
+
+    public boolean canFit(Vehicle v) {
+        return !occupied && v.canFitInSpot(this);
+    }
+
+    public void assignVehicle(Vehicle v) {
+        this.vehicle = v;
+        this.occupied = true;
+    }
+
+    public void removeVehicle() {
+        this.vehicle = null;
+        this.occupied = false;
+    }
+
+    public boolean isOccupied() { return occupied; }
+
+    public Class<?> getAllowedVehicleType() {
+        return allowedVehicleType;
+    }
+}
+```
+
+---
+
+### 🏢 Level
+
+```java
+import java.util.*;
+
+class Level {
+    private int levelNumber;
+    private List<ParkingSpot> spots;
+
+    public Level(int levelNumber, List<ParkingSpot> spots) {
+        this.levelNumber = levelNumber;
+        this.spots = spots;
+    }
+
+    public List<ParkingSpot> getSpots() {
+        return spots;
+    }
+
+    public int getLevelNumber() {
+        return levelNumber;
+    }
+
+    public Map<Class<?>, Long> getAvailability() {
+        Map<Class<?>, Long> map = new HashMap<>();
+        for (ParkingSpot spot : spots) {
+            if (!spot.isOccupied()) {
+                map.put(
+                    spot.getAllowedVehicleType(),
+                    map.getOrDefault(spot.getAllowedVehicleType(), 0L) + 1
+                );
+            }
+        }
+        return map;
+    }
+}
+```
+
+---
+
+### 🧠 Strategy Pattern
+
+```java
+interface ParkingStrategy {
+    ParkingSpot assignSpot(List<Level> levels, Vehicle vehicle);
+}
+```
+
+```java
+class FirstAvailableStrategy implements ParkingStrategy {
+    public ParkingSpot assignSpot(List<Level> levels, Vehicle vehicle) {
+        for (Level level : levels) {
+            for (ParkingSpot spot : level.getSpots()) {
+                if (spot.canFit(vehicle)) {
+                    return spot;
+                }
+            }
+        }
+        return null;
+    }
+}
+```
+
+---
+
+### 🏢 Parking Lot (Singleton + Thread Safe)
+
+```java
+import java.util.*;
+
+class ParkingLot {
+
+    private static ParkingLot instance;
+    private List<Level> levels;
+    private ParkingStrategy strategy;
+    private Map<String, ParkingSpot> vehicleMap;
+
+    private ParkingLot(List<Level> levels, ParkingStrategy strategy) {
+        this.levels = levels;
+        this.strategy = strategy;
+        this.vehicleMap = new HashMap<>();
+    }
+
+    public static synchronized ParkingLot getInstance(List<Level> levels, ParkingStrategy strategy) {
+        if (instance == null) {
+            instance = new ParkingLot(levels, strategy);
+        }
+        return instance;
+    }
+
+    public synchronized boolean parkVehicle(Vehicle v) {
+        if (vehicleMap.containsKey(v.getLicensePlate())) return false;
+
+        ParkingSpot spot = strategy.assignSpot(levels, v);
+        if (spot == null) return false;
+
+        spot.assignVehicle(v);
+        vehicleMap.put(v.getLicensePlate(), spot);
+        return true;
+    }
+
+    public synchronized boolean releaseVehicle(String plate) {
+        ParkingSpot spot = vehicleMap.get(plate);
+        if (spot == null) return false;
+
+        spot.removeVehicle();
+        vehicleMap.remove(plate);
+        return true;
+    }
+
+    public Map<Integer, Map<Class<?>, Long>> getAvailability() {
+        Map<Integer, Map<Class<?>, Long>> result = new HashMap<>();
+        for (Level level : levels) {
+            result.put(level.getLevelNumber(), level.getAvailability());
+        }
+        return result;
+    }
+}
+```
+
+---
+
+### 🚀 Driver Code
+
+```java
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+
+        List<ParkingSpot> level1Spots = Arrays.asList(
+            new ParkingSpot(1, Car.class),
+            new ParkingSpot(2, Bike.class)
+        );
+
+        List<ParkingSpot> level2Spots = Arrays.asList(
+            new ParkingSpot(3, Car.class),
+            new ParkingSpot(4, Bike.class)
+        );
+
+        Level l1 = new Level(1, level1Spots);
+        Level l2 = new Level(2, level2Spots);
+
+        ParkingStrategy strategy = new FirstAvailableStrategy();
+        ParkingLot lot = ParkingLot.getInstance(Arrays.asList(l1, l2), strategy);
+
+        Vehicle car = VehicleFactory.createVehicle("CAR", "ABC123");
+        Vehicle bike = VehicleFactory.createVehicle("BIKE", "XYZ789");
+
+        lot.parkVehicle(car);
+        lot.parkVehicle(bike);
+
+        System.out.println(lot.getAvailability());
+
+        lot.releaseVehicle("ABC123");
+
+        System.out.println(lot.getAvailability());
+    }
+}
+```
+
+---
+
+## 🎯 Final Interview Summary (What You Say)
+
+* Designed a **multi-level parking system**
+* Used:
+
+  * **Singleton** → for shared state & concurrency
+  * **Factory** → for vehicle creation
+  * **Strategy** → for flexible slot allocation
+* Ensured:
+
+  * ✔ Extensibility (new vehicles, strategies)
+  * ✔ Thread safety
+  * ✔ Clean separation of concerns
+
+---
+
+If you want, I can next:
+
+* 🔥 Add **LLD UML diagram**
+* 🔥 Add **Premium strategy / nearest strategy**
+* 🔥 Add **thread pool simulation for concurrency (interview killer)**
